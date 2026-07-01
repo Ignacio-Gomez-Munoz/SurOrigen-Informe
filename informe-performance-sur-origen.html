@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Informe de Performance — Sur Origen | Tiquitaca</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  :root{
+    --black:#0a0a0b;
+    --panel:#111113;
+    --paper:#f2efe8;
+    --paper2:#eae8e2;
+    --ink:#17171a;
+    --ink-soft:#55555c;
+    --blue:#b7d6de;
+    --lav:#c7c6e6;
+    --grad: linear-gradient(120deg, var(--blue), var(--lav));
+    --up:#7fd8bd;
+    --up-ink:#0f4a3a;
+    --warn:#f0a878;
+    --warn-ink:#5c2c10;
+    --crit:#ef8b8b;
+    --crit-ink:#5c1414;
+    --line: rgba(255,255,255,0.12);
+    --line-dark: rgba(0,0,0,0.1);
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:var(--black);
+    color:#f2f1ee;
+    font-family:'DM Sans', sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,h4,.disp{
+    font-family:'Poppins', sans-serif;
+    font-weight:800;
+    text-transform:lowercase;
+    letter-spacing:-0.01em;
+    margin:0;
+  }
+  .eyebrow{
+    font-family:'DM Sans', sans-serif;
+    font-size:11px;
+    letter-spacing:0.18em;
+    text-transform:uppercase;
+    color:#9c9ba3;
+    font-weight:700;
+  }
+  a{color:inherit;}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 28px;}
+
+  /* ---------- TOP NAV ---------- */
+  .topnav{
+    position:sticky;top:0;z-index:50;
+    background:rgba(10,10,11,0.86);
+    backdrop-filter: blur(10px);
+    border-bottom:1px solid var(--line);
+  }
+  .topnav-inner{
+    max-width:1080px;margin:0 auto;padding:12px 28px;
+    display:flex;align-items:center;gap:18px;
+    overflow-x:auto;
+  }
+  .tt-mark{
+    display:flex;align-items:center;gap:8px;flex:0 0 auto;
+    font-family:'Poppins';font-weight:900;font-size:15px;text-transform:lowercase;
+  }
+  .tt-dot{width:16px;height:16px;border-radius:50%;background:var(--grad);flex:0 0 auto;}
+  .topnav nav{display:flex;gap:2px;flex-wrap:nowrap;}
+  .topnav nav a{
+    font-size:12px;font-weight:700;color:#b6b5bd;
+    padding:8px 11px;border-radius:20px;white-space:nowrap;
+    text-decoration:none;transition:.2s;
+  }
+  .topnav nav a:hover{background:rgba(255,255,255,0.08);color:#fff;}
+  .print-btn{
+    margin-left:auto;flex:0 0 auto;
+    background:var(--grad);color:#111;border:none;
+    padding:9px 16px;border-radius:20px;font-weight:700;font-size:12px;
+    cursor:pointer;font-family:'DM Sans';
+  }
+
+  /* ---------- HERO ---------- */
+  .hero{
+    padding:88px 0 60px;position:relative;overflow:hidden;
+  }
+  .hero::before{
+    content:"";position:absolute;top:-200px;right:-160px;width:520px;height:520px;
+    background:var(--grad);opacity:.16;filter:blur(90px);border-radius:50%;
+  }
+  .hero h1{
+    font-size:clamp(42px,7vw,84px);color:#fff;line-height:0.98;
+  }
+  .hero h1 span{
+    background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .hero .meta{
+    display:flex;gap:22px;flex-wrap:wrap;margin-top:26px;
+    font-size:13px;color:#9c9ba3;font-weight:600;
+  }
+  .hero .meta b{color:#e8e7e3;font-weight:700;}
+  .howto{
+    margin-top:34px;max-width:620px;
+    border:1px solid var(--line);border-radius:16px;padding:16px 18px;
+    background:rgba(255,255,255,0.03);
+    font-size:13.5px;color:#c9c8d0;line-height:1.6;
+    display:flex;gap:12px;align-items:flex-start;
+  }
+  .howto .qbubble-demo{flex:0 0 auto;margin-top:2px;}
+
+  /* ---------- QBUBBLE (glosario) ---------- */
+  .qbubble{
+    display:inline-flex;align-items:center;justify-content:center;
+    width:16px;height:16px;border-radius:50%;
+    background:var(--grad);color:#111;
+    font-family:'Poppins';font-weight:900;font-size:9.5px;
+    border:none;cursor:pointer;vertical-align:super;
+    margin-left:3px;line-height:1;padding:0;
+    box-shadow:0 0 0 0 rgba(199,198,230,0);
+    transition:transform .15s ease;
+  }
+  .qbubble:hover{transform:scale(1.18);}
+  .qbubble.active{outline:2px solid #fff;}
+  #popover{
+    position:fixed;z-index:200;max-width:300px;
+    background:#1a1a1d;border:1px solid var(--line);border-radius:14px;
+    padding:16px 18px;box-shadow:0 20px 50px rgba(0,0,0,0.5);
+    font-size:13px;line-height:1.55;color:#e6e5e2;
+    display:none;
+  }
+  #popover.show{display:block;}
+  #popover .pv-cat{
+    font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--lav);font-weight:700;margin-bottom:6px;
+  }
+  #popover .pv-term{
+    font-family:'Poppins';font-weight:800;text-transform:lowercase;
+    font-size:16px;color:#fff;margin-bottom:6px;
+  }
+  #popover .pv-close{
+    position:absolute;top:10px;right:12px;background:none;border:none;
+    color:#8b8a92;font-size:16px;cursor:pointer;
+  }
+
+  /* ---------- SECTIONS ---------- */
+  section{padding:64px 0;border-bottom:1px solid var(--line);}
+  section:last-of-type{border-bottom:none;}
+  .sec-head{display:flex;align-items:baseline;gap:14px;margin-bottom:36px;flex-wrap:wrap;}
+  .sec-num{
+    font-family:'Poppins';font-weight:900;font-size:13px;color:#111;
+    background:var(--grad);border-radius:20px;padding:5px 12px;
+  }
+  .sec-head h2{font-size:clamp(26px,4vw,38px);color:#fff;}
+  .sec-sub{color:#9c9ba3;font-size:14.5px;max-width:640px;margin-top:8px;line-height:1.6;}
+
+  /* stat cards */
+  .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:26px;}
+  .stat-card{
+    background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px 20px;
+  }
+  .stat-card .num{font-family:'Poppins';font-weight:800;font-size:32px;color:#fff;letter-spacing:-0.01em;}
+  .stat-card .lbl{font-size:12.5px;color:#9c9ba3;margin-top:6px;font-weight:600;}
+  .stat-card .delta{display:inline-block;margin-top:10px;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:20px;}
+  .delta.up{background:rgba(127,216,189,0.15);color:var(--up);}
+  .delta.down{background:rgba(240,168,120,0.15);color:var(--warn);}
+
+  /* panels (light, "paper" cards for readable narrative blocks) */
+  .panel{
+    background:var(--paper);color:var(--ink);border-radius:20px;padding:28px 26px;
+  }
+  .panel h3{font-size:20px;color:var(--ink);}
+  .panel p{font-size:14.5px;line-height:1.7;color:#3a3a3f;margin:10px 0 0;}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  @media(max-width:720px){.two-col{grid-template-columns:1fr;}}
+
+  .chip{
+    display:inline-block;font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;
+    text-transform:uppercase;letter-spacing:.04em;
+  }
+  .chip.good{background:rgba(127,216,189,0.16);color:#7fd8bd;}
+  .chip.bad{background:rgba(239,139,139,0.16);color:#ef8b8b;}
+
+  .card-list{display:grid;gap:12px;margin-top:20px;}
+  .list-item{
+    display:flex;gap:14px;align-items:flex-start;
+    background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;
+  }
+  .list-item .dot{
+    flex:0 0 auto;width:8px;height:8px;border-radius:50%;background:var(--grad);margin-top:7px;
+  }
+  .list-item.warn .dot{background:var(--warn);}
+  .list-item p{margin:0;font-size:14px;line-height:1.6;color:#d6d5d9;}
+  .list-item b{color:#fff;}
+
+  .chart-box{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;margin-top:20px;}
+  .chart-box canvas{max-height:280px;}
+  .chart-title{font-size:13px;font-weight:700;color:#c9c8d0;margin-bottom:10px;}
+
+  /* callout / alert */
+  .callout{
+    border-radius:16px;padding:20px 22px;margin-top:20px;
+    display:flex;gap:14px;align-items:flex-start;
+  }
+  .callout.orange{background:rgba(240,168,120,0.1);border:1px solid rgba(240,168,120,0.35);}
+  .callout.blue{background:rgba(183,214,222,0.08);border:1px solid rgba(183,214,222,0.3);}
+  .callout .icon{font-family:'Poppins';font-weight:900;font-size:18px;flex:0 0 auto;}
+  .callout p{margin:0;font-size:14px;line-height:1.65;color:#eae9e6;}
+  .callout b{color:#fff;}
+
+  /* reel cards */
+  .reel-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:22px;}
+  .reel-card{
+    background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;
+    display:flex;flex-direction:column;gap:8px;
+  }
+  .reel-card .rn{font-family:'Poppins';font-weight:900;color:var(--lav);font-size:12px;}
+  .reel-card h4{font-size:14.5px;color:#fff;font-weight:700;text-transform:none;line-height:1.35;font-family:'DM Sans';}
+  .reel-card .date{font-size:11px;color:#8b8a92;}
+  .reel-card .views{font-family:'Poppins';font-weight:800;font-size:24px;color:#fff;margin-top:4px;}
+  .reel-card .sub{font-size:12px;color:#a5a4ac;}
+  .reel-card .tag{margin-top:6px;}
+
+  /* formula compare */
+  .formula-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:22px;}
+  @media(max-width:720px){.formula-grid{grid-template-columns:1fr;}}
+  .formula-card{
+    background:linear-gradient(160deg, rgba(183,214,222,0.09), rgba(199,198,230,0.05));
+    border:1px solid var(--line);border-radius:18px;padding:22px;
+  }
+  .formula-card .mo{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--lav);font-weight:700;}
+  .formula-card h4{font-size:17px;color:#fff;margin-top:6px;font-weight:700;text-transform:none;font-family:'DM Sans';line-height:1.35;}
+  .formula-stat{display:flex;gap:22px;margin-top:16px;}
+  .formula-stat div .n{font-family:'Poppins';font-weight:800;font-size:24px;color:#fff;}
+  .formula-stat div .l{font-size:11px;color:#9c9ba3;}
+  .gaugewrap{margin-top:14px;}
+  .gaugebar{height:8px;border-radius:6px;background:rgba(255,255,255,0.08);overflow:hidden;}
+  .gaugefill{height:100%;background:var(--grad);border-radius:6px;}
+
+  /* funnel */
+  .funnel{display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:26px;}
+  .funnel-step{
+    color:#111;font-weight:700;font-family:'Poppins';font-size:13px;
+    padding:14px 20px;border-radius:10px;text-align:center;
+    display:flex;justify-content:space-between;align-items:center;gap:18px;
+  }
+  .funnel-step span.n{font-size:20px;}
+  .funnel-step small{display:block;font-family:'DM Sans';font-weight:600;font-size:11px;color:#232323;text-transform:none;}
+
+  /* priorities */
+  .prio-grid{display:grid;gap:14px;margin-top:22px;}
+  .prio-card{
+    display:grid;grid-template-columns:56px 1fr;gap:16px;
+    background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 20px;align-items:start;
+  }
+  .prio-card .pnum{
+    font-family:'Poppins';font-weight:900;font-size:22px;color:#111;
+    background:var(--grad);border-radius:12px;height:44px;display:flex;align-items:center;justify-content:center;
+  }
+  .prio-card h4{font-size:15.5px;color:#fff;font-weight:700;text-transform:none;font-family:'DM Sans';}
+  .prio-card p{margin:6px 0 0;font-size:13.5px;color:#c3c2c9;line-height:1.6;}
+
+  table.cal{width:100%;border-collapse:collapse;margin-top:22px;font-size:13.5px;}
+  table.cal th,table.cal td{padding:12px 14px;text-align:left;border-bottom:1px solid var(--line);}
+  table.cal th{color:#9c9ba3;font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.06em;}
+  table.cal td{color:#e2e1de;}
+  table.cal td b{color:#fff;}
+
+  /* summary table */
+  .kpi-table-wrap{overflow-x:auto;margin-top:22px;border-radius:18px;border:1px solid var(--line);}
+  table.kpi{width:100%;border-collapse:collapse;min-width:640px;background:var(--panel);}
+  table.kpi th{
+    text-align:left;padding:14px 16px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;
+    color:#9c9ba3;border-bottom:1px solid var(--line);background:rgba(255,255,255,0.02);
+  }
+  table.kpi td{padding:14px 16px;font-size:13.5px;border-bottom:1px solid var(--line);color:#e2e1de;}
+  table.kpi tr:last-child td{border-bottom:none;}
+  table.kpi td.ind{font-weight:700;color:#fff;}
+  .trend{font-size:12px;font-weight:700;padding:4px 9px;border-radius:20px;display:inline-block;}
+  .trend.down{background:rgba(240,168,120,0.16);color:var(--warn);}
+  .trend.crit{background:rgba(239,139,139,0.16);color:var(--crit);}
+  .trend.flat{background:rgba(255,255,255,0.08);color:#c9c8d0;}
+
+  /* investment */
+  .invest-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:24px;}
+  @media(max-width:720px){.invest-grid{grid-template-columns:1fr;}}
+  .month-card{border-radius:18px;padding:22px;position:relative;overflow:hidden;}
+  .month-card.m1{background:linear-gradient(160deg,#b7d6de,#c7c6e6);color:#111;}
+  .month-card.m2{background:var(--panel);border:1px dashed var(--line);color:#e2e1de;}
+  .month-card .mtag{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.1em;}
+  .month-card h4{font-size:20px;margin-top:6px;font-weight:800;text-transform:lowercase;font-family:'Poppins';}
+  .month-card ul{margin:14px 0 0;padding-left:18px;font-size:13.5px;line-height:1.7;}
+  .month-card.m1 ul{color:#232323;}
+  .month-card.m2 ul{color:#c3c2c9;}
+
+  .kw-tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;}
+  .kw-tags span{background:rgba(255,255,255,0.06);border:1px solid var(--line);color:#d6d5d9;font-size:12px;padding:5px 11px;border-radius:20px;}
+  .kw-tags span.neg{background:rgba(239,139,139,0.1);border-color:rgba(239,139,139,0.3);color:#ef8b8b;}
+
+  /* decisions */
+  .decision-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:22px;}
+  .decision-card{
+    background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;
+    display:flex;gap:12px;align-items:flex-start;
+  }
+  .decision-card .box{width:18px;height:18px;border:2px solid var(--lav);border-radius:5px;flex:0 0 auto;margin-top:2px;}
+  .decision-card p{margin:0;font-size:13.5px;color:#e2e1de;line-height:1.55;}
+
+  /* conclusion */
+  .conclusion{
+    background:var(--grad);border-radius:24px;padding:44px 36px;color:#111;margin-top:0;
+  }
+  .conclusion .eyebrow{color:rgba(17,17,17,0.55);}
+  .conclusion h3{font-size:clamp(22px,3.4vw,30px);margin-top:8px;line-height:1.35;color:#111;font-weight:700;text-transform:none;font-family:'DM Sans';}
+  .conclusion h3 b{font-family:'Poppins';font-weight:800;text-transform:lowercase;}
+
+  /* glossary */
+  .gloss-cat{margin-top:30px;}
+  .gloss-cat h4{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--lav);font-weight:700;margin-bottom:14px;}
+  .gloss-items{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;}
+  .gloss-item{
+    background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;cursor:pointer;
+    transition:.15s;
+  }
+  .gloss-item:hover{border-color:var(--lav);}
+  .gloss-item .gt{font-family:'Poppins';font-weight:800;font-size:13.5px;color:#fff;text-transform:lowercase;}
+  .gloss-item .gd{font-size:12.5px;color:#a5a4ac;margin-top:5px;line-height:1.5;}
+
+  /* footer */
+  footer{padding:50px 0 70px;text-align:center;}
+  .badge{
+    width:104px;height:104px;border-radius:50%;margin:0 auto 18px;position:relative;
+    background:var(--grad);display:flex;align-items:center;justify-content:center;
+  }
+  .badge svg{width:100%;height:100%;}
+  footer p{font-size:12px;color:#8b8a92;margin-top:6px;}
+
+  @media print{
+    .topnav,.qbubble,#popover{display:none !important;}
+    body{background:#fff;color:#111;}
+    section{border-bottom:1px solid #ddd;}
+  }
+
+  @media(max-width:600px){
+    .wrap{padding:0 18px;}
+    .stat-card .num{font-size:26px;}
+  }
+</style>
+</head>
+<body>
+
+<div class="topnav">
+  <div class="topnav-inner">
+    <div class="tt-mark"><span class="tt-dot"></span>tiquitaca</div>
+    <nav>
+      <a href="#resumen">Resumen</a>
+      <a href="#panorama">Panorama</a>
+      <a href="#junio">Junio</a>
+      <a href="#formula">Fórmula</a>
+      <a href="#hallazgos">Hallazgos</a>
+      <a href="#plan">Plan julio</a>
+      <a href="#indicadores">Indicadores</a>
+      <a href="#pauta">Pauta</a>
+      <a href="#glosario">Glosario</a>
+    </nav>
+    <button class="print-btn" onclick="window.print()">Descargar / Imprimir</button>
+  </div>
+</div>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="eyebrow">Informe de performance · redes sociales</p>
+    <h1>sur <span>origen</span></h1>
+    <div class="meta">
+      <span><b>Instagram + Facebook</b></span>
+      <span>Enero – Julio 2026</span>
+      <span>Preparado por Tiquitaca — 1 de julio de 2026</span>
+    </div>
+    <div class="howto">
+      <span class="qbubble qbubble-demo" tabindex="-1">?</span>
+      <span>Este informe usa lenguaje técnico de marketing digital. Cada vez que veas una burbuja como esta, tócala: se abre una tarjeta con la definición simple del término, tomada del glosario de trabajo del proyecto.</span>
+    </div>
+  </div>
+</header>
+
+<!-- ===================== RESUMEN EJECUTIVO ===================== -->
+<section id="resumen">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-num">00</span>
+      <h2>resumen ejecutivo</h2>
+    </div>
+    <p class="sec-sub">Sur Origen partió desde cero en enero de 2026. Sin comunidad, sin historial de anuncios, sin <span class="term">pauta<button class="qbubble" data-term="pauta">?</button></span>. Seis meses después, así se ve el trabajo 100% orgánico.</p>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="num">18,5 mil</div>
+        <div class="lbl">Visualizaciones totales</div>
+        <span class="delta up">▲ +16,2% vs. 2025</span>
+      </div>
+      <div class="stat-card">
+        <div class="num">5,8 mil</div>
+        <div class="lbl">Alcance<button class="qbubble" data-term="alcance">?</button> combinado (cuentas únicas)</div>
+        <span class="delta up">▲ +134,3%</span>
+      </div>
+      <div class="stat-card">
+        <div class="num">731</div>
+        <div class="lbl">Interacciones<button class="qbubble" data-term="interacciones">?</button> totales</div>
+        <span class="delta up">▲ +466,7%</span>
+      </div>
+      <div class="stat-card">
+        <div class="num">98% / 100%</div>
+        <div class="lbl">Vistas / interacciones que concentra el Reel</div>
+        <span class="delta up">Es el motor absoluto</span>
+      </div>
+    </div>
+
+    <div class="chart-box">
+      <div class="chart-title">Visualizaciones por plataforma (acumulado del año)</div>
+      <canvas id="chartVistasPlataforma"></canvas>
+    </div>
+
+    <div class="callout blue" style="margin-top:22px;">
+      <span class="icon">→</span>
+      <p>Mayo marcó el pico histórico con <b>«Remodelar en el sur exige técnica»</b> (8,4 mil vistas combinadas). Junio confirmó la fórmula con dos Reels que repiten el patrón: Rodrigo hablando a cámara, territorio, <span class="term">hook con tensión<button class="qbubble" data-term="hook">?</button></span>.</p>
+    </div>
+    <div class="callout orange">
+      <span class="icon">!</span>
+      <p><b>El problema no es el contenido.</b> El contenido funciona y lo prueban los datos. El problema es que no hay pauta activa ni sistema de respuesta que convierta ese interés en <span class="term">leads<button class="qbubble" data-term="leads">?</button></span>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== PANORAMA ===================== -->
+<section id="panorama">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-num">01</span>
+      <h2>panorama enero – julio 2026</h2>
+    </div>
+
+    <div class="two-col">
+      <div class="panel">
+        <span class="chip good">Lo que creció</span>
+        <h3 style="margin-top:14px;">Los números suben sin invertir en pauta</h3>
+        <p><b>Visualizaciones:</b> 18,5 mil (+16,2% vs. 2025) · 16.021 en Instagram, 2.430 en Facebook. La audiencia real está en Instagram.</p>
+        <p><b>Alcance<button class="qbubble" data-term="alcance">?</button>:</b> 5,8 mil cuentas únicas (+134,3%). Sin invertir un peso en pauta<button class="qbubble" data-term="pauta">?</button>.</p>
+        <p><b>Interacciones<button class="qbubble" data-term="interacciones">?</button>:</b> 731 (+466,7%). Promedio de 61 por Reel — muy por encima del 1–2% que maneja la industria de construcción.</p>
+        <p><b>Historias:</b> 1,7 mil visualizaciones (+561%), 235 cuentas únicas alcanzadas.</p>
+      </div>
+      <div class="panel">
+        <span class="chip bad">Lo que preocupa</span>
+        <h3 style="margin-top:14px;">El interés no se convierte en negocio</h3>
+        <p><b>Seguidores nuevos:</b> solo 94 en seis meses (↓23,6%). Llega gente nueva, pero no se convierte en comunidad.</p>
+        <p><b>Clics en el enlace al perfil:</b> 13 en todo el año. Casi nadie visita la web desde Instagram.</p>
+        <p><b>Índice de respuesta a mensajes:</b> 30,4%, con 3h 10min de demora promedio. De cada 10 personas que escriben, solo 3 reciben respuesta.</p>
+        <p><b>Contactos nuevos en el año:</b> 7. Es el <span class="term">KPI<button class="qbubble" data-term="kpi">?</button></span> más crítico del negocio y el más bajo de todos.</p>
+      </div>
+    </div>
+
+    <div class="chart-box">
+      <div class="chart-title">Crecimiento por indicador vs. 2025 (%)</div>
+      <canvas id="chartCrecimiento"></canvas>
+    </div>
+
+    <div class="sec-head" style="margin-top:46px;">
+      <h2 style="font-size:24px;">¿quién es el público real?</h2>
+    </div>
+    <div class="two-col">
+      <div class="chart-box" style="margin-top:0;">
+        <div class="chart-title">Género de la audiencia</div>
+        <canvas id="chartGenero"></canvas>
+      </div>
+      <div class="chart-box" style="margin-top:0;">
+        <div class="chart-title">Ciudad de la audiencia (% del total)</div>
+        <canvas id="chartCiudades"></canvas>
+      </div>
+    </div>
+    <div class="stats-grid" style="margin-top:14px;">
+      <div class="stat-card"><div class="num">35–44</div><div class="lbl">Edad dominante</div></div>
+      <div class="stat-card"><div class="num">95,6%</div><div class="lbl">Audiencia en Chile</div></div>
+    </div>
+
+    <div class="callout blue">
+      <span class="icon">★</span>
+      <p><b>El dato nuevo es Santiago.</b> 16,9% de la audiencia sueña con construir en el sur pero vive en la capital. Poder adquisitivo medio-alto, motivación emocional fuerte. Es un segmento sin trabajar todavía.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== RADIOGRAFÍA DE JUNIO ===================== -->
+<section id="junio">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-num">02</span>
+      <h2>radiografía de junio</h2>
+    </div>
+    <p class="sec-sub">Junio fue el primer mes con ritmo regular post-pico de mayo. Se publicaron 5 Reels.</p>
+
+    <div class="chart-box">
+      <div class="chart-title">Visualizaciones por Reel — junio 2026</div>
+      <canvas id="chartReelsJunio"></canvas>
+    </div>
+
+    <div class="reel-grid">
+      <div class="reel-card">
+        <span class="rn">REEL 1 · 2 JUN</span>
+        <h4>«Construir en el sur, exige conocer el territorio»</h4>
+        <div class="views">2.204</div>
+        <div class="sub">88 interacciones · 14 compartidos<button class="qbubble" data-term="compartidos">?</button></div>
+        <span class="chip good tag">2° más visto del año</span>
+      </div>
+      <div class="reel-card">
+        <span class="rn">REEL 2 · 7 JUN</span>
+        <h4>«Si crees tener un terreno desafiante…»</h4>
+        <div class="views">1.228</div>
+        <div class="sub">64 interacciones · 18 compartidos<button class="qbubble" data-term="compartidos">?</button></div>
+        <span class="chip good tag">2° en compartidos del año</span>
+      </div>
+      <div class="reel-card">
+        <span class="rn">REEL 3 · 16 JUN</span>
+        <h4>«Casos a prueba de Sur»</h4>
+        <div class="views">594</div>
+        <div class="sub">0 compartidos</div>
+        <span class="chip bad tag">El más débil del mes</span>
+      </div>
+      <div class="reel-card">
+        <span class="rn">REEL 4 · 26 JUN</span>
+        <h4>«Entregar las llaves no es el final»</h4>
+        <div class="views">735</div>
+        <div class="sub">75 reproducciones de 3 seg · 0 compartidos</div>
+        <span class="chip bad tag">Postventa no viraliza igual</span>
+      </div>
+      <div class="reel-card">
+        <span class="rn">REEL 5 · 30 JUN</span>
+        <h4>«Nadie fotografía esta parte»</h4>
+        <div class="views">1.218</div>
+        <div class="sub">6 seguimientos nuevos</div>
+        <span class="chip good tag">Máximo de seguidores del mes</span>
+      </div>
+    </div>
+
+    <div class="callout blue">
+      <span class="icon">i</span>
+      <p><b>Lectura de la caída de junio vs. mayo:</b> no es una alarma, es la normalización natural después de un Reel extraordinario. El rango de 594 a 2.204 vistas por Reel es el piso real de la cuenta sin pauta<button class="qbubble" data-term="pauta">?</button>. Para 6 meses de trabajo con cero inversión publicitaria, es un piso sólido.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== LA FÓRMULA ===================== -->
+<section id="formula">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-num">03</span>
+      <h2>los dos reels que explican la fórmula</h2>
+    </div>
+    <div class="formula-grid">
+      <div class="formula-card">
+        <span class="mo">19 mayo</span>
+        <h4>«Remodelar en el sur exige técnica»</h4>
+        <div class="formula-stat">
+          <div><div class="n">4,2 mil</div><div class="l">vistas</div></div>
+          <div><div class="n">28</div><div class="l">compartidos<button class="qbubble" data-term="compartidos">?</button> (máx. del año)</div></div>
+        </div>
+        <div class="gaugewrap">
+          <div class="l" style="font-size:11px;color:#9c9ba3;margin-bottom:6px;">99,9% vino de recomendaciones del algoritmo<button class="qbubble" data-term="recomendaciones">?</button></div>
+          <div class="gaugebar"><div class="gaugefill" style="width:99.9%;"></div></div>
+        </div>
+      </div>
+      <div class="formula-card">
+        <span class="mo">2 junio</span>
+        <h4>«Construir en el sur, exige conocer el territorio»</h4>
+        <div class="formula-stat">
+          <div><div class="n">2,2 mil</div><div class="l">vistas</div></div>
+          <div><div class="n">93,9%</div><div class="l">vía recomendaciones<button class="qbubble" data-term="recomendaciones">?</button></div></div>
+        </div>
+        <div class="gaugewrap">
+          <div class="l" style="font-size:11px;color:#9c9ba3;margin-bottom:6px;">93,9% vino de recomendaciones del algoritmo<button class="qbubble" data-term="recomendaciones">?</button></div>
+          <div class="gaugebar"><div class="gaugefill" style="width:93.9%;"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-list">
+      <div class="list-item"><span class="dot"></span><p><b>Misma estructura en ambos:</b> Rodrigo en cuadro desde el inicio, hablando a cámara en exterior.</p></div>
+      <div class="list-item"><span class="dot"></span><p><b><span class="term">Hook<button class="qbubble" data-term="hook">?</button> con tensión</b> («exige técnica, pero sobretodo…»). Contenido educativo-territorial, no promocional.</p></div>
+      <div class="list-item"><span class="dot"></span><p>Duración entre 52 segundos y 1 minuto 31. <b>El algoritmo ya eligió la fórmula:</b> el trabajo de julio es repetirla sin desviarse.</p></div>
+    </div>
+
+    <div class="callout orange">
+      <span class="icon">!</span>
+      <p><b>El problema compartido:</b> cero clics en el enlace en ambos Reels. 6,4 mil personas vieron estas dos piezas combinadas. Ninguna hizo el viaje de Instagram a la web. El <span class="term">embudo<button class="qbubble" data-term="embudo">?</button></span> se corta después del Reel.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== HALLAZGOS ===================== -->
+<section id="hallazgos">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-num">04</span>
+      <h2>tres hallazgos críticos</h2>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="num" style="font-size:20px;">Rodrigo a cámara<br>es el formato rey</div>
+        <div class="lbl">Los tres Reels con mejor performance del año comparten la misma fórmula: cara humana + territorio + conocimiento técnico.</div>
+      </div>
+      <div class="stat-card">
+        <div class="num" style="font-size:20px;">Los hooks con tensión ganan</div>
+        <div class="lbl">Frase incompleta o pregunta abierta («exige técnica, pero…») supera por lejos a los hooks descriptivos y planos.</div>
+      </div>
+      <div class="stat-card">
+        <div class="num" style="font-size:20px;">El cuello de botella es la conversión</div>
+        <div class="lbl">De 5.800 cuentas alcanzadas en el año, solo 7 escribieron, y de esas, solo el 30,4% recibió respuesta.</div>
+      </div>
+    </div>
+
+    <div class="chart-box">
+      <div class="chart-title">El embudo<button class="qbubble" data-term="embudo">?</button> de Sur Origen (año)</div>
+      <div class="funnel">
+        <div class="funnel-step" style="width:100%;background:#b7d6de;">
+          <span>Cuentas alcanzadas<br><small>Alcance<button class="qbubble" data-term="alcance">?</button> total del año</small></span>
+          <span class="n">5.800</span>
+        </div>
+        <div class="funnel-step" style="width:62%;background:#c7c6e6;">
+          <span>Escribieron un mensaje<br><small>Contactos nuevos</small></span>
+          <span class="n">7</span>
+        </div>
+        <div class="funnel-step" style="width:38%;background:#f0a878;color:#2a1608;">
+          <span>Recibieron respuesta<br><small>30,4% de índice de respuesta</small></span>
+          <span class="n">≈2</span>
+        </div>
+      </div>
+      <p style="font-size:12px;color:#8b8a92;margin-top:14px;text-align:center;">* El ancho de las barras es narrativo, no proporcional a escala — la caída real entre pasos es aún más brusca.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== PLAN DE ACCIÓN ===================== -->
+<section id="plan">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-num">05</span>
+      <h2>plan de acción — julio</h2>
+    </div>
+
+    <div class="prio-grid">
+      <div class="prio-card">
+        <div class="pnum">1</div>
+        <div><h4>Subir la frecuencia<button class="qbubble" data-term="frecuencia">?</button> a 2 Reels por semana</h4>
+        <p>Mínimo 8 Reels en julio, no los 5 de junio. Fórmula fija: hook<button class="qbubble" data-term="hook">?</button> visual en los primeros 2 segundos, Rodrigo en cuadro antes del segundo 5, contenido técnico o emocional sobre el sur, duración 30–55 segundos, <span class="term">CTA</span> hablado + en pantalla («Escríbenos» o «Tu proyecto tiene nombre»).</p></div>
+      </div>
+      <div class="prio-card">
+        <div class="pnum">2</div>
+        <div><h4>Activar respuesta automática en Instagram</h4>
+        <p>Mensaje de bienvenida inmediato para mensajes nuevos. Meta objetivo de julio: 80% de mensajes respondidos en menos de 1 hora. Es un ajuste de 5 minutos que resuelve el problema más urgente antes de sumar más tráfico con pauta<button class="qbubble" data-term="pauta">?</button>.</p></div>
+      </div>
+      <div class="prio-card">
+        <div class="pnum">3</div>
+        <div><h4>Trabajar el segmento Santiago</h4>
+        <p>16,9% de la audiencia ya está ahí. Un Reel específico («Cómo construir en el sur desde Santiago sin estar presente en la obra») puede activar además los clics en el enlace, hoy en 13 para todo el año.</p></div>
+      </div>
+      <div class="prio-card">
+        <div class="pnum">4</div>
+        <div><h4>Activar el primer anuncio pagado</h4>
+        <p>El Reel de remodelación es el creativo perfecto: ya probó que el algoritmo lo amplifica solo. Presupuesto sugerido: $60.000–$80.000 CLP por 7 días, objetivo Reconocimiento/Alcance<button class="qbubble" data-term="objetivo-campana">?</button>, sin intereses específicos.</p></div>
+      </div>
+      <div class="prio-card">
+        <div class="pnum">5</div>
+        <div><h4>Primer carrusel de testimonio</h4>
+        <p>Julio es el momento de usar los testimonios escritos disponibles. Los guardados<button class="qbubble" data-term="guardados">?</button> que genera un testimonio real son el indicador más fuerte de intención de compra futura en Instagram.</p></div>
+      </div>
+    </div>
+
+    <div class="sec-head" style="margin-top:44px;">
+      <h2 style="font-size:22px;">calendario semanal sugerido</h2>
+    </div>
+    <table class="cal">
+      <tr><th>Día</th><th>Contenido</th></tr>
+      <tr><td><b>Lunes</b></td><td>Reel de proceso o técnico con Rodrigo.</td></tr>
+      <tr><td><b>Miércoles</b></td><td>Historia (behind the scenes o dato breve).</td></tr>
+      <tr><td><b>Viernes</b></td><td>Reel de resultado o testimonio + historia de repost.</td></tr>
+      <tr><td><b>Horario óptimo</b></td><td>Martes a jueves, 18:00–20:00.</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- ===================== TABLA RESUMEN ===================== -->
+<section id="indicadores">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-num">06</span>
+      <h2>tabla resumen — indicadores clave</h2>
+    </div>
+    <div class="kpi-table-wrap">
+      <table class="kpi">
+        <thead>
+          <tr><th>Indicador</th><th>Acumulado año</th><th>Junio</th><th>Tendencia</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="ind">Visualizaciones IG</td><td>16.021</td><td>~6.091</td><td><span class="trend down">↓ vs. mayo, normalización</span></td></tr>
+          <tr><td class="ind">Alcance<button class="qbubble" data-term="alcance">?</button> IG</td><td>5.800</td><td>2.100</td><td><span class="trend down">↓46,4% post pico mayo</span></td></tr>
+          <tr><td class="ind">Interacciones<button class="qbubble" data-term="interacciones">?</button> IG</td><td>731</td><td>291</td><td><span class="trend down">↓26,3% sin pico de mayo</span></td></tr>
+          <tr><td class="ind">Seguidores totales</td><td>610</td><td>+29 netos</td><td><span class="trend down">↓31% seguimientos nuevos</span></td></tr>
+          <tr><td class="ind">Mensajes nuevos</td><td>7</td><td>~2</td><td><span class="trend down">↓63,2% año a año</span></td></tr>
+          <tr><td class="ind">Índice de respuesta</td><td>30,4%</td><td>25%</td><td><span class="trend crit">⚠ Crítico</span></td></tr>
+          <tr><td class="ind">Inversión en pauta<button class="qbubble" data-term="pauta">?</button></td><td>$0</td><td>$0</td><td><span class="trend flat">Sin activar</span></td></tr>
+          <tr><td class="ind">Mejor Reel del año</td><td>«Remodelar en el sur»</td><td>—</td><td><span class="trend flat">4.220 vistas FB+IG</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== PROPUESTA DE INVERSIÓN ===================== -->
+<section id="pauta">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-num">07</span>
+      <h2>propuesta de inversión — meta ads y google ads</h2>
+    </div>
+    <p class="sec-sub">Con $80.000 CLP mensuales, dividir el presupuesto entre dos canales nuevos reparte muy poco entre demasiado. El propio test recomendado para el primer anuncio de Meta pedía ese monto <b>en solo 7 días</b>, para salir de la <span class="term">fase de aprendizaje<button class="qbubble" data-term="fase-aprendizaje">?</button></span> de un único canal.</p>
+
+    <div class="callout blue">
+      <span class="icon">→</span>
+      <p><b>Recomendación: no dividir. Escalonar.</b> No vamos a repartir $80.000 entre dos canales que recién empiezan. Vamos a invertir fuerte donde ya está la prueba de que funciona, y cuando <span class="term">Analytics<button class="qbubble" data-term="ga4">?</button></span> confirme que la web convierte, sumamos Google con presupuesto nuevo — no restado del de Meta.</p>
+    </div>
+
+    <div class="invest-grid">
+      <div class="month-card m1">
+        <span class="mtag">Mes 1 · Julio</span>
+        <h4>100% Meta Ads — $80.000 CLP</h4>
+        <ul>
+          <li>Único canal con data real y gratuita de 6 meses de trabajo.</li>
+          <li>Ya se sabe qué Reel funciona (4.220 vistas orgánicas, 99,9% recomendaciones<button class="qbubble" data-term="recomendaciones">?</button>).</li>
+          <li><span class="term">CPM<button class="qbubble" data-term="cpm">?</button></span> objetivo: &lt;$1.500 CLP.</li>
+        </ul>
+      </div>
+      <div class="month-card m2">
+        <span class="mtag">Mes 2 · Agosto</span>
+        <h4>+ Google Ads Búsqueda<button class="qbubble" data-term="red-busqueda">?</button></h4>
+        <ul>
+          <li>Presupuesto adicional, no restado de Meta.</li>
+          <li>Condición: que <span class="term">GA4<button class="qbubble" data-term="ga4">?</button></span> (activado el 1 de julio) confirme <span class="term">retención en página<button class="qbubble" data-term="retencion">?</button></span> en Proyectos.</li>
+          <li>Sin ese dato, invertir en Google es pautar sin saber si la web convierte.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="sec-head" style="margin-top:44px;">
+      <h2 style="font-size:22px;">estructura sugerida google ads búsqueda<button class="qbubble" data-term="red-busqueda">?</button> (mes 2)</h2>
+    </div>
+    <div class="two-col">
+      <div class="panel">
+        <h3 style="font-size:16px;">Campaña de intención (match de frase<button class="qbubble" data-term="match">?</button>)</h3>
+        <div class="kw-tags">
+          <span>constructora Valdivia</span><span>constructora Temuco</span><span>constructora Osorno</span>
+          <span>remodelación de casas Valdivia</span><span>construcción de vivienda sur de Chile</span>
+        </div>
+      </div>
+      <div class="panel">
+        <h3 style="font-size:16px;">Campaña de protección de marca<button class="qbubble" data-term="proteccion-marca">?</button></h3>
+        <p>«Sur Origen» / «Constructora Sur Origen», presupuesto bajo.</p>
+        <h3 style="font-size:16px;margin-top:18px;">Palabras clave negativas<button class="qbubble" data-term="negativas">?</button></h3>
+        <div class="kw-tags">
+          <span class="neg">gratis</span><span class="neg">trabajo</span><span class="neg">empleo</span>
+          <span class="neg">maestro particular</span><span class="neg">materiales de construcción</span><span class="neg">ferretería</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="chart-box">
+      <div class="chart-title">Resultado esperado — impresiones mensuales estimadas (Meta)</div>
+      <canvas id="chartImpresiones"></canvas>
+      <p style="font-size:12.5px;color:#9c9ba3;margin-top:12px;">$80.000 CLP/mes a <span class="term">CPM<button class="qbubble" data-term="cpm">?</button></span> objetivo &lt;$1.500 equivale a ~53.000 impresiones mensuales — multiplica el alcance<button class="qbubble" data-term="alcance">?</button> orgánico actual (2.100 cuentas/mes en junio) entre 3 y 5 veces.</p>
+    </div>
+
+    <div class="callout orange">
+      <span class="icon">!</span>
+      <p><b>Sobre Google Ads:</b> no existe todavía un dato real de <span class="term">CPC<button class="qbubble" data-term="cpc">?</button></span> ni volumen de búsqueda para «constructora Valdivia» en esta región. Antes de comprometer un resultado, se necesita una prueba acotada de 2–3 semanas con presupuesto bajo, solo para conocer el costo por clic real. Prometer una cifra ahora sería inventarla.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== DECISIONES PENDIENTES ===================== -->
+<section id="decisiones">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-num">08</span>
+      <h2>decisiones pendientes de rodrigo</h2>
+    </div>
+    <div class="decision-grid">
+      <div class="decision-card"><span class="box"></span><p>Aprobar el escalonamiento: 100% Meta Ads en julio, Google Ads recién en agosto.</p></div>
+      <div class="decision-card"><span class="box"></span><p>Presupuesto exacto mensual de pauta<button class="qbubble" data-term="pauta">?</button> (pendiente desde mayo).</p></div>
+      <div class="decision-card"><span class="box"></span><p>Destino del primer anuncio: WhatsApp directo o sitio web.</p></div>
+      <div class="decision-card"><span class="box"></span><p>Nombre de la cervecería para el copy del Reel del galpón en Valdivia.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== CONCLUSIÓN ===================== -->
+<section>
+  <div class="wrap">
+    <div class="conclusion">
+      <span class="eyebrow">Conclusión</span>
+      <h3>Sur Origen tiene el contenido. Tiene la audiencia correcta. Tiene la <b>fórmula</b> probada con datos reales. Lo que falta es velocidad de respuesta, frecuencia<button class="qbubble" data-term="frecuencia" style="filter:invert(1);">?</button> de publicación y el primer peso invertido en pauta. <b>Julio es el mes donde esos tres elementos se activan juntos.</b></h3>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== GLOSARIO ===================== -->
+<section id="glosario">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="sec-num">09</span>
+      <h2>glosario completo</h2>
+    </div>
+    <p class="sec-sub">Mapa conceptual de términos técnicos de pauta y analítica. Toca cualquier tarjeta para verla en formato burbuja, o léela directo aquí abajo.</p>
+
+    <div class="gloss-cat">
+      <h4>Métricas de redes sociales (orgánico)</h4>
+      <div class="gloss-items" id="gcat-organico"></div>
+    </div>
+    <div class="gloss-cat">
+      <h4>Pauta en Meta Ads (Instagram + Facebook)</h4>
+      <div class="gloss-items" id="gcat-meta"></div>
+    </div>
+    <div class="gloss-cat">
+      <h4>Pauta en Google Ads</h4>
+      <div class="gloss-items" id="gcat-google"></div>
+    </div>
+    <div class="gloss-cat">
+      <h4>Analítica web</h4>
+      <div class="gloss-items" id="gcat-web"></div>
+    </div>
+    <div class="gloss-cat">
+      <h4>Embudo y resultado</h4>
+      <div class="gloss-items" id="gcat-embudo"></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="badge">
+    <svg viewBox="0 0 120 120" fill="none">
+      <path id="tpath" d="M 60,60 m -42,0 a 42,42 0 1,1 84,0 a 42,42 0 1,1 -84,0" fill="transparent"/>
+      <text font-size="8.2" font-family="DM Sans" font-weight="700" fill="#111" letter-spacing="1.5">
+        <textPath href="#tpath" startOffset="0%">IDEAS QUE FUNCIONAN · IDEAS QUE FUNCIONAN ·</textPath>
+      </text>
+      <text x="60" y="70" text-anchor="middle" font-family="Poppins" font-weight="900" font-size="30" fill="#111">tt.</text>
+    </svg>
+  </div>
+  <p>Tiquitaca — Informe de performance preparado para Sur Origen</p>
+  <p>1 de julio de 2026</p>
+</footer>
+
+<div id="popover">
+  <button class="pv-close" id="pvClose">✕</button>
+  <div class="pv-cat" id="pvCat"></div>
+  <div class="pv-term" id="pvTerm"></div>
+  <div class="pv-def" id="pvDef"></div>
+</div>
+
+<script>
+/* ============ GLOSARIO DE DATOS ============ */
+const GLOSSARY = {
+  "pauta": {cat:"General", term:"Pauta", def:"Publicidad paga en redes o buscadores. Cuando algo es 100% orgánico, significa que creció sin pagar anuncios."},
+  "leads": {cat:"General", term:"Leads", def:"Contactos reales de personas interesadas: un mensaje, un formulario. Es lo que finalmente se convierte en un cliente potencial."},
+  "hook": {cat:"General", term:"Hook", def:"Los primeros segundos de un video, pensados para detener el scroll y que la persona siga viendo."},
+  "cta": {cat:"General", term:"CTA (Llamado a la acción)", def:"El mensaje que le dice a la audiencia qué hacer después de ver el contenido, por ejemplo «Escríbenos»."},
+
+  "alcance": {cat:"Métricas de redes sociales (orgánico)", term:"Alcance", def:"Cantidad de cuentas únicas que vieron el contenido. No es visualizaciones: una cuenta puede ver el mismo Reel varias veces y solo cuenta una vez en alcance."},
+  "impresiones": {cat:"Métricas de redes sociales (orgánico)", term:"Impresiones", def:"Cantidad total de veces que se mostró el contenido, sin importar cuántas cuentas únicas fueron. Siempre es igual o mayor al alcance."},
+  "interacciones": {cat:"Métricas de redes sociales (orgánico)", term:"Interacciones", def:"Suma de likes, comentarios, compartidos y guardados."},
+  "er": {cat:"Métricas de redes sociales (orgánico)", term:"ER (Engagement Rate / Tasa de interacción)", def:"Interacciones divididas por alcance o seguidores. Mide qué tan relevante es el contenido para quien lo ve."},
+  "compartidos": {cat:"Métricas de redes sociales (orgánico)", term:"Compartidos", def:"El indicador de relevancia más honesto. La gente comparte cuando siente que el contenido le sirve a otra persona que conoce."},
+  "guardados": {cat:"Métricas de redes sociales (orgánico)", term:"Guardados", def:"Indicador de intención de compra futura. Se guarda lo que se planea usar después."},
+  "recomendaciones": {cat:"Métricas de redes sociales (orgánico)", term:"Recomendaciones del algoritmo", def:"Fuente de distribución donde Instagram muestra el contenido a cuentas que no siguen la marca. Un Reel con alto % de recomendaciones fue clasificado como relevante para audiencias nuevas."},
+
+  "cpm": {cat:"Pauta en Meta Ads", term:"CPM (Costo por Mil Impresiones)", def:"Cuánto cuesta que el anuncio se muestre 1.000 veces. Es una métrica de eficiencia, no de resultado final."},
+  "frecuencia": {cat:"Pauta en Meta Ads", term:"Frecuencia", def:"Cuántas veces en promedio una misma persona vio el anuncio. Una frecuencia muy alta sin conversión indica fatiga del creativo."},
+  "fase-aprendizaje": {cat:"Pauta en Meta Ads", term:"Fase de aprendizaje", def:"Los primeros 3–7 días de una campaña, donde el algoritmo de Meta está calibrando a quién mostrarle el anuncio. Los datos en este período son inestables: no se debe editar la campaña ni sacar conclusiones antes de que termine."},
+  "objetivo-campana": {cat:"Pauta en Meta Ads", term:"Objetivo de campaña", def:"Define qué optimiza el algoritmo. Reconocimiento/Alcance prioriza mostrarlo a la mayor cantidad de gente nueva; Mensajes/Conversión prioriza mostrarlo a quien tiene más probabilidad de escribir."},
+  "meta-pixel": {cat:"Pauta en Meta Ads", term:"Meta Pixel", def:"Código instalado en el sitio web que le permite a Meta rastrear qué hacen los visitantes que llegan desde un anuncio. Es el requisito técnico para hacer retargeting."},
+  "retargeting": {cat:"Pauta en Meta Ads", term:"Retargeting", def:"Volver a mostrarle un anuncio a alguien que ya interactuó con la marca (visitó la web, vio un video, etc.). No funciona sin Pixel con historial suficiente."},
+  "advantage": {cat:"Pauta en Meta Ads", term:"Advantage+", def:"Sistema de segmentación asistida por IA de Meta. Delega a la plataforma la elección de audiencia dentro de límites que se le indican, por ejemplo la zona geográfica."},
+
+  "red-busqueda": {cat:"Pauta en Google Ads", term:"Red de Búsqueda (Search)", def:"Anuncios que aparecen cuando alguien escribe una palabra clave en Google. Captura intención activa: la persona ya está buscando la solución."},
+  "cpc": {cat:"Pauta en Google Ads", term:"CPC (Costo por Clic)", def:"Cuánto cuesta cada clic en el anuncio. En Google suele ser más alto que en Meta porque compite por intención de compra, no por atención."},
+  "match": {cat:"Pauta en Google Ads", term:"Match de frase / Match amplia", def:"Tipos de concordancia de palabra clave. Match amplio muestra el anuncio ante búsquedas relacionadas de forma laxa (mayor riesgo de gasto irrelevante); match de frase exige que la búsqueda contenga la frase exacta o similar (más control del gasto)."},
+  "negativas": {cat:"Pauta en Google Ads", term:"Palabras clave negativas", def:"Términos que se excluyen para que el anuncio NO se muestre ante esas búsquedas, por ejemplo «gratis» o «empleo». Evitan pagar por clics de gente que no es cliente potencial."},
+  "proteccion-marca": {cat:"Pauta en Google Ads", term:"Campaña de protección de marca", def:"Campaña de bajo presupuesto que puja por el propio nombre de la marca, para que la competencia no aparezca primero cuando alguien busca ese nombre exacto."},
+
+  "ga4": {cat:"Analítica web", term:"Google Analytics (GA4)", def:"Herramienta que mide el comportamiento de los visitantes en el sitio web: de dónde vinieron, cuánto tiempo se quedaron, qué páginas vieron."},
+  "canal-origen": {cat:"Analítica web", term:"Canal de origen", def:"De qué plataforma vino el visitante: Instagram, Facebook, Google, directo."},
+  "rebote": {cat:"Analítica web", term:"Tasa de rebote", def:"% de visitantes que entran al sitio y se van casi de inmediato, sin interactuar. Un rebote alto indica que la página no cumple lo que el anuncio prometió."},
+  "retencion": {cat:"Analítica web", term:"Retención en página", def:"Cuánto tiempo se queda un visitante en una página específica. Se usa como señal de interés real."},
+
+  "embudo": {cat:"Embudo y resultado", term:"Embudo", def:"El camino completo desde que alguien ve el contenido hasta que se convierte en cliente. Cada métrica del informe mide un punto distinto del embudo."},
+  "cpl": {cat:"Embudo y resultado", term:"CPL (Costo por Lead)", def:"Cuánto cuesta conseguir un contacto real (mensaje, formulario). Es la métrica que conecta la inversión con el resultado de negocio."},
+  "roas": {cat:"Embudo y resultado", term:"ROAS (Retorno sobre la Inversión Publicitaria)", def:"Cuánto se vende por cada peso invertido en pauta. Métrica final de rentabilidad, no de tráfico."},
+  "kpi": {cat:"Embudo y resultado", term:"KPI (Indicador Clave de Desempeño)", def:"La métrica específica que se define como meta antes de lanzar una acción, para poder evaluar si funcionó o no."}
+};
+
+/* ============ POPOVER ============ */
+const popover = document.getElementById('popover');
+const pvCat = document.getElementById('pvCat');
+const pvTerm = document.getElementById('pvTerm');
+const pvDef = document.getElementById('pvDef');
+let activeBtn = null;
+
+function openPopover(btn, key){
+  const data = GLOSSARY[key];
+  if(!data) return;
+  if(activeBtn) activeBtn.classList.remove('active');
+  activeBtn = btn;
+  btn.classList.add('active');
+  pvCat.textContent = data.cat;
+  pvTerm.textContent = data.term;
+  pvDef.textContent = data.def;
+  popover.classList.add('show');
+
+  const rect = btn.getBoundingClientRect();
+  const pw = 300;
+  let left = rect.left + rect.width/2 - pw/2;
+  left = Math.max(14, Math.min(left, window.innerWidth - pw - 14));
+  let top = rect.bottom + 10;
+  popover.style.left = left + 'px';
+  popover.style.top = top + 'px';
+
+  requestAnimationFrame(()=>{
+    const ph = popover.offsetHeight;
+    if(top + ph > window.innerHeight - 10){
+      popover.style.top = (rect.top - ph - 10) + 'px';
+    }
+  });
+}
+function closePopover(){
+  popover.classList.remove('show');
+  if(activeBtn) activeBtn.classList.remove('active');
+  activeBtn = null;
+}
+document.addEventListener('click', (e)=>{
+  const btn = e.target.closest('.qbubble');
+  if(btn && GLOSSARY[btn.dataset.term]){
+    e.stopPropagation();
+    if(activeBtn === btn){ closePopover(); return; }
+    openPopover(btn, btn.dataset.term);
+    return;
+  }
+  const gi = e.target.closest('.gloss-item');
+  if(gi){
+    openPopover(gi, gi.dataset.term);
+    return;
+  }
+  if(!e.target.closest('#popover')) closePopover();
+});
+document.getElementById('pvClose').addEventListener('click', closePopover);
+document.addEventListener('keydown', (e)=>{ if(e.key === 'Escape') closePopover(); });
+
+/* demo bubble in hero (no term, informational) */
+document.querySelector('.qbubble-demo').addEventListener('click', (e)=>{
+  e.stopPropagation();
+  pvCat.textContent = 'Cómo leer este informe';
+  pvTerm.textContent = 'burbuja de ayuda';
+  pvDef.textContent = 'Así se ven las burbujas de glosario. Aparecen junto a cada término técnico: tócalas para ver su definición en simple.';
+  popover.classList.add('show');
+  const rect = e.target.getBoundingClientRect();
+  popover.style.left = Math.max(14, rect.left) + 'px';
+  popover.style.top = (rect.bottom + 10) + 'px';
+});
+
+/* ============ RENDER GLOSARIO COMPLETO ============ */
+const catMap = {
+  "Métricas de redes sociales (orgánico)": "gcat-organico",
+  "Pauta en Meta Ads": "gcat-meta",
+  "Pauta en Google Ads": "gcat-google",
+  "Analítica web": "gcat-web",
+  "Embudo y resultado": "gcat-embudo"
+};
+Object.entries(GLOSSARY).forEach(([key,data])=>{
+  const targetId = catMap[data.cat];
+  if(!targetId) return;
+  const el = document.getElementById(targetId);
+  const div = document.createElement('div');
+  div.className = 'gloss-item';
+  div.dataset.term = key;
+  div.innerHTML = `<div class="gt">${data.term}</div><div class="gd">${data.def}</div>`;
+  el.appendChild(div);
+});
+
+/* ============ CHARTS ============ */
+Chart.defaults.font.family = "'DM Sans', sans-serif";
+Chart.defaults.color = '#c9c8d0';
+const gridColor = 'rgba(255,255,255,0.06)';
+const gradBlue = '#b7d6de';
+const gradLav = '#c7c6e6';
+const warmOrange = '#f0a878';
+const tooltipStyle = {
+  backgroundColor:'#1a1a1d', borderColor:'rgba(255,255,255,0.12)', borderWidth:1,
+  titleFont:{family:"'Poppins'", weight:'700'}, bodyFont:{family:"'DM Sans'"},
+  padding:10, cornerRadius:10
+};
+
+new Chart(document.getElementById('chartVistasPlataforma'), {
+  type:'doughnut',
+  data:{ labels:['Instagram','Facebook'], datasets:[{ data:[16021,2430], backgroundColor:[gradBlue,gradLav], borderWidth:0 }] },
+  options:{ plugins:{ legend:{position:'bottom'}, tooltip:tooltipStyle }, cutout:'62%' }
+});
+
+new Chart(document.getElementById('chartCrecimiento'), {
+  type:'bar',
+  data:{
+    labels:['Visualizaciones','Alcance','Interacciones','Historias','Seguidores nuevos'],
+    datasets:[{
+      data:[16.2,134.3,466.7,561,-23.6],
+      backgroundColor:[gradBlue,gradBlue,gradLav,gradLav,warmOrange],
+      borderRadius:8, maxBarThickness:46
+    }]
+  },
+  options:{
+    plugins:{ legend:{display:false}, tooltip:{...tooltipStyle, callbacks:{label:(c)=> (c.raw>0?'+':'')+c.raw+'%'}} },
+    scales:{ y:{grid:{color:gridColor}, ticks:{callback:v=>v+'%'}}, x:{grid:{display:false}} }
+  }
+});
+
+new Chart(document.getElementById('chartGenero'), {
+  type:'doughnut',
+  data:{ labels:['Mujeres 50,4%','Hombres 49,6%'], datasets:[{ data:[50.4,49.6], backgroundColor:[gradLav,gradBlue], borderWidth:0 }] },
+  options:{ plugins:{ legend:{position:'bottom'}, tooltip:tooltipStyle }, cutout:'62%' }
+});
+
+new Chart(document.getElementById('chartCiudades'), {
+  type:'bar',
+  data:{
+    labels:['Valdivia','Santiago','Corral','Temuco','Puerto Montt'],
+    datasets:[{ data:[53.8,16.9,1.8,1.8,1.3], backgroundColor:gradBlue, borderRadius:8, maxBarThickness:36 }]
+  },
+  options:{
+    indexAxis:'y',
+    plugins:{ legend:{display:false}, tooltip:{...tooltipStyle, callbacks:{label:(c)=>c.raw+'%'}} },
+    scales:{ x:{grid:{color:gridColor}, ticks:{callback:v=>v+'%'}}, y:{grid:{display:false}} }
+  }
+});
+
+new Chart(document.getElementById('chartReelsJunio'), {
+  type:'bar',
+  data:{
+    labels:['Reel 1\n(2 jun)','Reel 2\n(7 jun)','Reel 3\n(16 jun)','Reel 4\n(26 jun)','Reel 5\n(30 jun)'],
+    datasets:[{ data:[2204,1228,594,735,1218], backgroundColor:[gradBlue,gradBlue,warmOrange,warmOrange,gradLav], borderRadius:8, maxBarThickness:56 }]
+  },
+  options:{
+    plugins:{ legend:{display:false}, tooltip:tooltipStyle },
+    scales:{ y:{grid:{color:gridColor}}, x:{grid:{display:false}} }
+  }
+});
+
+new Chart(document.getElementById('chartImpresiones'), {
+  type:'bar',
+  data:{
+    labels:['Alcance orgánico junio','Impresiones con pauta (estimado)'],
+    datasets:[{ data:[2100,53000], backgroundColor:[gradLav,gradBlue], borderRadius:8, maxBarThickness:60 }]
+  },
+  options:{
+    plugins:{ legend:{display:false}, tooltip:tooltipStyle },
+    scales:{ y:{grid:{color:gridColor}}, x:{grid:{display:false}} }
+  }
+});
+</script>
+</body>
+</html>
